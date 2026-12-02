@@ -8,6 +8,9 @@ const path = require("path");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Get application version from Docker environment
+const APP_VERSION = process.env.APP_VERSION || "local";
+
 app.use(express.json());
 
 // Health check API
@@ -17,6 +20,14 @@ app.get("/health", (req, res) => {
         database: mongoose.connection.readyState === 1
             ? "Connected"
             : "Disconnected"
+    });
+});
+
+// Application version API
+app.get("/version", (req, res) => {
+    res.json({
+        application: "Employee Management",
+        version: APP_VERSION
     });
 });
 

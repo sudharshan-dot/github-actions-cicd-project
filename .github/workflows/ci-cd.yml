@@ -31,6 +31,11 @@ jobs:
       - name: Run automated tests
         run: npm test
 
+      - name: Create short version tag
+        id: version
+        if: github.event_name == 'push'
+        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         if: github.event_name == 'push'
         uses: docker/setup-buildx-action@v3
@@ -49,9 +54,12 @@ jobs:
         with:
           context: .
           push: true
+          build-args: |
+            APP_VERSION=${{ steps.version.outputs.tag }}
           tags: |
             ghcr.io/sudharshan-dot/github-actions-cicd-project:latest
             ghcr.io/sudharshan-dot/github-actions-cicd-project:${{ github.sha }}
+            ghcr.io/sudharshan-dot/github-actions-cicd-project:${{ steps.version.outputs.tag }}
 
       - name: Authenticate to Google Cloud
         if: github.event_name == 'push'
