@@ -1,9 +1,9 @@
-
 name: Employee API CI/CD
 
 permissions:
   contents: read
   packages: write
+  id-token: write
 
 on:
   push:
@@ -12,7 +12,7 @@ on:
     branches: ["main"]
 
 jobs:
-  test:
+  build-and-deploy:
     runs-on: ubuntu-latest
 
     steps:
@@ -32,6 +32,7 @@ jobs:
         run: npm test
 
       - name: Set up Docker Buildx
+        if: github.event_name == 'push'
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to GitHub Container Registry
@@ -48,4 +49,47 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/sudharshan-dot/github-actions-cicd-project:latest
+          tags: |
+            ghcr.io/sudharshan-dot/github-actions-cicd-project:latest
+            ghcr.io/sudharshan-dot/github-actions-cicd-project:${{ github.sha }}
+
+      - name: Authenticate to Google Cloud
+        if: github.event_name == 'push'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/551659445946/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: github-actions-deployer@project-7442e72b-dfba-4b0a-b69.iam.gserviceaccount.com
+
+      - name: Set up Google Cloud SDK
+        if: github.event_name == 'push'
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: project-7442e72b-dfba-4b0a-b69
+          install_components: gke-gcloud-auth-plugin
+
+      - name: Get GKE credentials
+        if: github.event_name == 'push'
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: student-cluster
+          location: us-east4
+          project_id: project-7442e72b-dfba-4b0a-b69
+
+      - name: Deploy to existing GKE deployment
+        if: github.event_name == 'push'
+        run: |
+          kubectl set image deployment/employee-api \
+            employee-api=ghcr.io/sudharshan-dot/github-actions-cicd-project:${{ github.sha }} \
+            -n employee-app
+
+      - name: Verify deployment rollout
+        if: github.event_name == 'push'
+        run: |
+          kubectl rollout status deployment/employee-api \
+            -n employee-app \
+            --timeout=180s
+
+      - name: Verify existing LoadBalancer service
+        if: github.event_name == 'push'
+        run: |
+          kubectl get service employee-api-service -n employee-app
