@@ -1,4 +1,3 @@
-
 name: Employee Management CI/CD
 
 on:
@@ -26,6 +25,4 @@ jobs:
       deployment_name: employee-api
       container_name: employee-api
 
-    secrets:
-      GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER }}
-      GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+    secrets: inherit
