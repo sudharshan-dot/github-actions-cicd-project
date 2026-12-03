@@ -1,0 +1,31 @@
+
+name: Employee Management CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  employee-ci-cd:
+    uses: sudharshan-dot/github-reusable-workflows/.github/workflows/reusable-ci-cd.yml@main
+
+    with:
+      app_name: employee-management
+      image_name: ghcr.io/sudharshan-dot/github-actions-cicd-project
+      dockerfile_path: Dockerfile
+      deploy_to_gke: true
+      gke_cluster: student-cluster
+      gke_location: us-east4
+      gke_namespace: employee-app
+      deployment_name: employee-api
+      container_name: employee-api
+
+    secrets:
+      GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER }}
+      GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
